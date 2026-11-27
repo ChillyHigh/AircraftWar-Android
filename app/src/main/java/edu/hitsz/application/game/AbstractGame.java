@@ -154,6 +154,7 @@ public abstract class AbstractGame extends SurfaceView
         if (!gameOverFlag) {
             setOnTouchListener(new HeroController(heroAircraft, renderer));
         }
+        resumeTimers();
         running = true;
         gameThread = new Thread(this, "aircraft-game-loop");
         gameThread.start();
@@ -174,6 +175,25 @@ public abstract class AbstractGame extends SurfaceView
         gameThread = null;
     }
 
+    private void pauseTimers() {
+        heroAircraft.pauseTimer();
+        for (AbstractEnemy enemy : enemyAircrafts) {
+            enemy.pauseTimer();
+        }
+        for (BaseBullet bullet : enemyBullets) {
+            ((EnemyBullet) bullet).pauseTimer();
+        }
+    }
+
+    private void resumeTimers() {
+        heroAircraft.resumeTimer();
+        for (AbstractEnemy enemy : enemyAircrafts) {
+            enemy.resumeTimer();
+        }
+        for (BaseBullet bullet : enemyBullets) {
+            ((EnemyBullet) bullet).resumeTimer();
+        }
+    }
 
     @Override
     public void run() {
@@ -210,6 +230,7 @@ public abstract class AbstractGame extends SurfaceView
             }
         } finally {
             running = false;
+            pauseTimers();
         }
     }
 

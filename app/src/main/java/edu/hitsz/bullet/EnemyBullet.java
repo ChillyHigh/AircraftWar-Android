@@ -48,4 +48,18 @@ public class EnemyBullet extends BaseBullet implements PropObserver {
         }
     }
 
+    public void pauseTimer() {
+        TimeOutThread timer = freezeThread;
+        if (timer != null) {
+            timer.pauseTimer();
+        }
+    }
+
+    public void resumeTimer() {
+        TimeOutThread timer = freezeThread;
+        if (timer != null) {
+            timer.resumeTimer();
+        }
+    }
+
 }

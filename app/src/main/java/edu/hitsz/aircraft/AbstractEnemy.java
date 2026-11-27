@@ -116,4 +116,19 @@ public abstract class AbstractEnemy extends AbstractAircraft implements PropObse
     protected long getFreezeDuration() {
         return Long.MAX_VALUE;
     }
+
+    public void pauseTimer() {
+        TimeOutThread timer = freezeThread;
+        if (timer != null) {
+            timer.pauseTimer();
+        }
+    }
+
+    public void resumeTimer() {
+        TimeOutThread timer = freezeThread;
+        if (timer != null) {
+            timer.resumeTimer();
+        }
+    }
+
 }

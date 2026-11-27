@@ -78,4 +78,18 @@ public class HeroAircraft extends AbstractAircraft {
         }
     }
 
+    public void pauseTimer() {
+        TimeOutThread timer = fireStrategyThread;
+        if (timer != null) {
+            timer.pauseTimer();
+        }
+    }
+
+    public void resumeTimer() {
+        TimeOutThread timer = fireStrategyThread;
+        if (timer != null) {
+            timer.resumeTimer();
+        }
+    }
+
 }
