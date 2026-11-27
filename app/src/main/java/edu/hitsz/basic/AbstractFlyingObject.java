@@ -2,8 +2,7 @@ package edu.hitsz.basic;
 
 import edu.hitsz.aircraft.AbstractAircraft;
 import edu.hitsz.application.ImageManager;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.image.Image;
+import android.graphics.Bitmap;
 
 /**
  * 可飞行对象的父类
@@ -33,7 +32,7 @@ public abstract class AbstractFlyingObject {
     protected double omega = 0.0;
 
     //图片, null 表示未设置
-    protected Image image = null;
+    protected Bitmap image = null;
 
     //x 轴长度，根据图片尺寸获得, -1 表示未设置
     protected int width = -1;
@@ -141,7 +140,7 @@ public abstract class AbstractFlyingObject {
         return speedY;
     }
 
-    public Image getImage() {
+    public Bitmap getImage() {
         if (image == null) {
             image = ImageManager.get(this);
         }
@@ -151,11 +150,11 @@ public abstract class AbstractFlyingObject {
     public int getWidth() {
         if (width == -1) {
             // 若未设置，则查询图片宽度并设置
-            Image resolved = ImageManager.get(this);
+            Bitmap resolved = getImage();
             if (resolved == null) {
                 throw new IllegalStateException(this.getClass().getName() + " has no image!");
             }
-            width = (int) resolved.getWidth();
+            width = resolved.getWidth();
         }
         return width;
     }
@@ -163,11 +162,11 @@ public abstract class AbstractFlyingObject {
     public int getHeight() {
         if (height == -1) {
             // 若未设置，则查询图片高度并设置
-            Image resolved = ImageManager.get(this);
+            Bitmap resolved = getImage();
             if (resolved == null) {
                 throw new IllegalStateException(this.getClass().getName() + " has no image!");
             }
-            height = (int) resolved.getHeight();
+            height = resolved.getHeight();
         }
         return height;
     }
@@ -185,40 +184,12 @@ public abstract class AbstractFlyingObject {
         isValid = false;
     }
 
-    public void render(GraphicsContext gc) {
-        if (notValid()) {
-            return;
-        }
-        Image image = getImage();
-        if (image == null) {
-            throw new IllegalStateException(this.getClass().getName() + " has no image!");
-        }
-        drawImage(gc, image, locationX, locationY, rotation + initRotation, scale);
-
-        // 绘制出碰撞箱边框
-//        hitBox.render(gc);
+    public double getScale() {
+        return scale;
     }
 
-    /**
-     * 绘制贴图，包含旋转和缩放
-     *
-     * @param gc        图形上下文
-     * @param image     图片
-     * @param locationX x 坐标
-     * @param locationY y 坐标
-     * @param angle     旋转角度，单位：角度
-     * @param scale     缩放比例
-     */
-    public static void drawImage(GraphicsContext gc, Image image, double locationX, double locationY,
-                                 double angle, double scale) {
-        double drawWidth = image.getWidth() * scale;
-        double drawHeight = image.getHeight() * scale;
-
-        gc.save();
-        gc.translate(locationX, locationY);
-        gc.rotate(angle);
-        gc.drawImage(image, -drawWidth / 2.0, -drawHeight / 2.0, drawWidth, drawHeight);
-        gc.restore();
+    public double getDrawRotation() {
+        return rotation + initRotation;
     }
 
     //===== 移动和旋转的方法 =====
