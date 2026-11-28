@@ -1,6 +1,10 @@
 package edu.hitsz;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.IntentCompat;
@@ -16,6 +20,7 @@ public class GameActivity extends AppCompatActivity {
     public static final String EXTRA_MUSIC_ENABLED = "music_enabled";
 
     private AbstractGame game;
+    private Handler handler;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +46,21 @@ public class GameActivity extends AppCompatActivity {
         else{
             game = new EasyGame(this);
         }
+        handler = new Handler(Looper.getMainLooper()) {
+            @Override
+            public void handleMessage(Message message) {
+                if (message.what == AbstractGame.MSG_GAME_OVER) {
+                    Bundle result = message.getData();
+                    int score = result.getInt("score");
+                    String difficulty = result.getString("difficulty");
+                    game.pauseGame();
+                    Toast.makeText(GameActivity.this,
+                            difficulty + "，得分：" + score,
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+        };
+        game.setGameHandler(handler);
         setContentView(game);
     }
 

@@ -2,6 +2,9 @@ package edu.hitsz.application.game;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Message;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
@@ -32,6 +35,13 @@ import java.util.List;
  */
 public abstract class AbstractGame extends SurfaceView
         implements SurfaceHolder.Callback, Runnable {
+    public static final int MSG_GAME_OVER = 1;
+    private Handler gameHandler;
+
+    public void setGameHandler(Handler handler) {
+        gameHandler = handler;
+    }
+
     private int backGroundTop = 0;
 
     // 游戏逻辑更新间隔
@@ -148,12 +158,11 @@ public abstract class AbstractGame extends SurfaceView
 
     private void startGameThreadIfReady() {
         if (!surfaceReady || !activityActive || !initialized
-                || surfaceWidth <= 0 || surfaceHeight <= 0 || gameThread != null) {
+                || surfaceWidth <= 0 || surfaceHeight <= 0 || gameThread != null
+                || gameOverFlag) {
             return;
         }
-        if (!gameOverFlag) {
-            setOnTouchListener(new HeroController(heroAircraft, renderer));
-        }
+        setOnTouchListener(new HeroController(heroAircraft, renderer));
         resumeTimers();
         running = true;
         gameThread = new Thread(this, "aircraft-game-loop");
@@ -231,6 +240,15 @@ public abstract class AbstractGame extends SurfaceView
         } finally {
             running = false;
             pauseTimers();
+            if (gameOverFlag) {
+                Message message = Message.obtain();
+                message.what = MSG_GAME_OVER;
+                Bundle result = new Bundle();
+                result.putInt("score", score);
+                result.putString("difficulty", getDifficultyName());
+                message.setData(result);
+                gameHandler.sendMessage(message);
+            }
         }
     }
 
