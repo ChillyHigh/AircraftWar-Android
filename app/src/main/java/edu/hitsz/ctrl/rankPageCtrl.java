@@ -1,6 +1,5 @@
-package edu.hitsz.fxml;
+package edu.hitsz.ctrl;
 
-import edu.hitsz.DAO.UserData;
 import edu.hitsz.DAO.UserDataDaoImpl;
 //import javafx.application.Platform;
 //import javafx.collections.FXCollections;
@@ -9,9 +8,6 @@ import edu.hitsz.DAO.UserDataDaoImpl;
 //import javafx.scene.control.*;
 //import javafx.scene.control.cell.PropertyValueFactory;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.Optional;
 
 public class rankPageCtrl {
     private UserDataDaoImpl userDataDao;
