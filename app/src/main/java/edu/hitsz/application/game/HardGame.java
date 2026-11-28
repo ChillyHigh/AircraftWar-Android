@@ -1,5 +1,7 @@
 package edu.hitsz.application.game;
 
+import android.content.Context;
+import android.graphics.Bitmap;
 import edu.hitsz.application.ImageManager;
 
 public class HardGame extends AbstractGame {
@@ -13,8 +15,13 @@ public class HardGame extends AbstractGame {
     // 上次召唤BOSS时的分数
     private int lastBossScore = 0;
 
-    public HardGame() {
-        super(ImageManager.BACKGROUND_IMAGE_5);
+    public HardGame(Context context) {
+        super(context);
+    }
+
+    @Override
+    protected Bitmap getModeBackground() {
+        return ImageManager.BACKGROUND_IMAGE_5;
     }
 
     @Override

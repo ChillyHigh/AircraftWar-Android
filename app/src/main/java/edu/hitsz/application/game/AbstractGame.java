@@ -1,34 +1,27 @@
 package edu.hitsz.application.game;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+
 import edu.hitsz.aircraft.AbstractAircraft;
 import edu.hitsz.aircraft.AbstractEnemy;
 import edu.hitsz.aircraft.HeroAircraft;
 import edu.hitsz.aircraft.enemy.BossEnemy;
 import edu.hitsz.application.AudioManager;
+import edu.hitsz.application.GameRenderer;
 import edu.hitsz.application.HeroController;
+import edu.hitsz.application.ImageManager;
 import edu.hitsz.application.Main;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.bullet.EnemyBullet;
 import edu.hitsz.factory.*;
-import edu.hitsz.fxml.rankPageCtrl;
 import edu.hitsz.prop.BaseProp;
 import edu.hitsz.prop.BombProp;
 import edu.hitsz.prop.FreezeProp;
-import javafx.animation.AnimationTimer;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.image.Image;
-import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
-import javafx.stage.Stage;
 
-import java.io.IOException;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -37,12 +30,12 @@ import java.util.List;
  *
  * @author hitsz
  */
-public abstract class AbstractGame extends Pane {
-
+public abstract class AbstractGame extends SurfaceView
+        implements SurfaceHolder.Callback, Runnable {
     private int backGroundTop = 0;
 
     // 游戏逻辑更新间隔
-    private int timeInterval = 20;
+    private final int timeInterval = 20;
 
     private final HeroAircraft heroAircraft;
     protected final List<AbstractEnemy> enemyAircrafts;
@@ -51,7 +44,7 @@ public abstract class AbstractGame extends Pane {
     private final List<BaseBullet> enemyBullets;
     private final List<BaseProp> props;
 
-    private Image backgroundImage;
+    protected Bitmap backgroundImage;
 
     // 屏幕中出现的敌机最大数量
     protected int enemyMaxNumber = 5;
@@ -77,26 +70,21 @@ public abstract class AbstractGame extends Pane {
     private boolean gameOverFlag = false;
     private boolean bossBgmPlaying = false;
 
-    // 画布和画笔
-    private final Canvas canvas;
-    private final GraphicsContext gc;
+    private final SurfaceHolder holder;
+    private Thread gameThread;
+    private volatile boolean running;
+    private boolean surfaceReady;
+    private boolean activityActive;
+    private boolean initialized;
+    private GameRenderer renderer;
+    private int surfaceWidth;
+    private int surfaceHeight;
 
-    // JavaFX 提供的动画定时器
-    private AnimationTimer timer;
-    // 上一帧时刻(纳秒)
-    private long lastNanoTime = 0L;
-    // 累加器，记录两帧之间经过的实际时间
-    private long nanoAccumulator = 0L;
-
-    public AbstractGame(Image backgroundImage) {
-        setPrefSize(Main.WINDOW_WIDTH, Main.WINDOW_HEIGHT);
-        setPickOnBounds(true);
-
-        this.backgroundImage = backgroundImage;
-        canvas = new Canvas(Main.WINDOW_WIDTH, Main.WINDOW_HEIGHT);
-        gc = canvas.getGraphicsContext2D();
-        getChildren().add(canvas);
-
+    public AbstractGame(Context context) {
+        super(context);
+        holder = getHolder();
+        holder.addCallback(this);
+        ImageManager.load(getContext().getApplicationContext());
         heroAircraft = HeroAircraft.getHeroAircraft();
 
         enemyAircrafts = new LinkedList<>();
@@ -108,49 +96,148 @@ public abstract class AbstractGame extends Pane {
         heroBullets = new LinkedList<>();
         enemyBullets = new LinkedList<>();
         props = new LinkedList<>();
-
-        // 启动英雄机鼠标监听（移动/拖拽即跟随）
-        new HeroController(this, heroAircraft);
-
     }
 
-    /**
-     * 游戏启动入口，执行游戏逻辑
-     */
-    public final void action() {
-        if (timer != null) {
+    private void initializeGame() {
+        if (initialized) {
             return;
         }
+        backgroundImage = getModeBackground();
         initializeDifficulty();
+        renderer = new GameRenderer(holder, backgroundImage);
+        initialized = true;
+    }
 
-        timer = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                if (gameOverFlag) {
-                    stop();
-                    return;
-                }
-                if (lastNanoTime == 0L) {
-                    lastNanoTime = now;
-                    return;
-                }
+    protected abstract Bitmap getModeBackground();
 
-                // 固定时间步长
-                long delta = now - lastNanoTime;
-                lastNanoTime = now;
-                nanoAccumulator += delta;
+    @Override
+    public void surfaceCreated(SurfaceHolder holder) {
+        initializeGame();
+        surfaceReady = true;
+        startGameThreadIfReady();
+    }
 
-                long stepNanos = timeInterval * 1_000_000L;
-                while (nanoAccumulator >= stepNanos && !gameOverFlag) {
-                    nanoAccumulator -= stepNanos;
-                    tick();
+    @Override
+    public void surfaceChanged(SurfaceHolder holder,
+            int format, int width, int height) {
+        surfaceWidth = width;
+        surfaceHeight = height;
+        renderer.resize(width, height);
+        startGameThreadIfReady();
+    }
+
+    @Override
+    public void surfaceDestroyed(SurfaceHolder holder) {
+        surfaceReady = false;
+        surfaceWidth = 0;
+        surfaceHeight = 0;
+        setOnTouchListener(null);
+        stopGameThread();
+    }
+
+    public void resumeGame() {
+        activityActive = true;
+        startGameThreadIfReady();
+    }
+
+    public void pauseGame() {
+        activityActive = false;
+        setOnTouchListener(null);
+        stopGameThread();
+    }
+
+    private void startGameThreadIfReady() {
+        if (!surfaceReady || !activityActive || !initialized
+                || surfaceWidth <= 0 || surfaceHeight <= 0 || gameThread != null) {
+            return;
+        }
+        if (!gameOverFlag) {
+            setOnTouchListener(new HeroController(heroAircraft, renderer));
+        }
+        resumeTimers();
+        running = true;
+        gameThread = new Thread(this, "aircraft-game-loop");
+        gameThread.start();
+    }
+
+    private void stopGameThread() {
+        running = false;
+        if (gameThread == null) {
+            return;
+        }
+        gameThread.interrupt();
+        try {
+            gameThread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("游戏线程退出等待被中断", e);
+        }
+        gameThread = null;
+    }
+
+    private void pauseTimers() {
+        heroAircraft.pauseTimer();
+        for (AbstractEnemy enemy : enemyAircrafts) {
+            enemy.pauseTimer();
+        }
+        for (BaseBullet bullet : enemyBullets) {
+            ((EnemyBullet) bullet).pauseTimer();
+        }
+    }
+
+    private void resumeTimers() {
+        heroAircraft.resumeTimer();
+        for (AbstractEnemy enemy : enemyAircrafts) {
+            enemy.resumeTimer();
+        }
+        for (BaseBullet bullet : enemyBullets) {
+            ((EnemyBullet) bullet).resumeTimer();
+        }
+    }
+
+    @Override
+    public void run() {
+        long previous = System.nanoTime();
+        long accumulated = 0L;
+        long stepNanos = timeInterval * 1_000_000L;
+        try {
+            while (running && !gameOverFlag) {
+                long frameStart = System.nanoTime();
+                accumulated += frameStart - previous;
+                previous = frameStart;
+                synchronized (heroAircraft) {
+                    while (accumulated >= stepNanos && !gameOverFlag) {
+                        accumulated -= stepNanos;
+                        tick();
+                    }
+                    renderer.render(heroAircraft, heroBullets, enemyBullets,
+                            enemyAircrafts, props, score, backGroundTop);
+                    backGroundTop += 1;
+                    if (backGroundTop == Main.WINDOW_HEIGHT) {
+                        backGroundTop = 0;
+                    }
                 }
-                // 重绘界面
-                render();
+                long remaining = stepNanos - (System.nanoTime() - frameStart);
+                if (remaining > 0L) {
+                    try {
+                        Thread.sleep(remaining / 1_000_000L,
+                                (int) (remaining % 1_000_000L));
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
             }
-        };
-        timer.start();
+        } finally {
+            running = false;
+            pauseTimers();
+        }
+    }
 
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        return true;
     }
 
     private void tick() {
@@ -373,19 +460,7 @@ public abstract class AbstractGame extends Pane {
             System.out.println("Game Over!");
             AudioManager.stopBGM();
             AudioManager.playSound(AudioManager.GAME_OVER);
-            // 游戏结束，切换到排名页面
-            try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/rankPage.fxml"));
-                Parent root = loader.load();
-
-                rankPageCtrl controller = loader.getController();
-                controller.setCurrentScore(score, getDifficultyName());
-
-                Stage stage = (Stage) getScene().getWindow();
-                stage.setScene(new Scene(root, Main.WINDOW_WIDTH, Main.WINDOW_HEIGHT));
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            post(() -> setOnTouchListener(null));
         }
     }
 
@@ -404,55 +479,6 @@ public abstract class AbstractGame extends Pane {
             AudioManager.playBGM(AudioManager.BGM);
             bossBgmPlaying = false;
         }
-    }
-
-    ;
-
-    // ***********************
-    // Render 各部分
-    // ***********************
-
-    private void render() {
-        // 背景滚动
-        gc.clearRect(0, 0, Main.WINDOW_WIDTH, Main.WINDOW_HEIGHT);
-
-        gc.drawImage(backgroundImage, 0, this.backGroundTop - Main.WINDOW_HEIGHT);
-        gc.drawImage(backgroundImage, 0, this.backGroundTop);
-        this.backGroundTop += 1;
-        if (this.backGroundTop == Main.WINDOW_HEIGHT) {
-            this.backGroundTop = 0;
-        }
-
-        // 先绘制子弹，后绘制飞机
-        renderObjects(enemyBullets);
-        renderObjects(heroBullets);
-        renderObjects(enemyAircrafts);
-
-        renderObjects(props);
-        // 绘制英雄机
-        heroAircraft.render(gc);
-
-        paintScoreAndLife();
-    }
-
-    private void renderObjects(List<? extends AbstractFlyingObject> objects) {
-        if (objects.isEmpty()) {
-            return;
-        }
-
-        for (AbstractFlyingObject object : objects) {
-            object.render(gc);
-        }
-    }
-
-    private void paintScoreAndLife() {
-        int x = 10;
-        int y = 25;
-        gc.setFill(Color.rgb(255, 0, 0));
-        gc.setFont(Font.font("SansSerif", FontWeight.BOLD, 22));
-        gc.fillText("SCORE:" + this.score, x, y);
-        y = y + 20;
-        gc.fillText("LIFE:" + this.heroAircraft.getHp(), x, y);
     }
 
 }
