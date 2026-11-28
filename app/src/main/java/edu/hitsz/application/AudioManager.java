@@ -156,7 +156,7 @@ public class AudioManager {
      */
     public static void playSound(int resourceId) {
         audioHandler.post(() -> {
-            if (soundPool == null) {
+            if (soundPool == null || !pageActive) {
                 return;
             }
             Integer soundId = SOUND_IDS.get(resourceId);
@@ -203,12 +203,14 @@ public class AudioManager {
             releaseBgmPlayer();
             currentBgm = 0;
             if (soundPool != null) {
+                soundPool.setOnLoadCompleteListener(null);
                 soundPool.release();
                 soundPool = null;
             }
             SOUND_IDS.clear();
             LOADED_SOUND_IDS.clear();
             appContext = null;
+            pageActive = false;
         });
     }
 
