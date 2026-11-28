@@ -1,15 +1,17 @@
 package edu.hitsz.application;
 
 import android.content.Context;
+import android.media.MediaPlayer;
+import android.os.Handler;
+import android.os.Looper;
 
 import edu.hitsz.R;
 
 /**
  * 音频管理器，负责游戏中所有音效和背景音乐的播放。
  *
- * <p>实验三：资源参数由桌面路径字符串改为 Android 原生资源 ID；背景音乐和短音效
- * 的播放实现分别由 MediaPlayer、SoundPool 在后续步骤完成。当前保留方法签名，
- * 供 GameActivity 与游戏对象按资源 ID 接线。</p>
+ * <p>实验三：背景音乐由 MediaPlayer 循环播放，短音效由 SoundPool 播放（步骤 4）。
+ * 所有播放器操作统一投递到主线程 {@link #audioHandler} 串行执行，游戏线程只负责发命令。</p>
  */
 public class AudioManager {
 
@@ -33,9 +35,31 @@ public class AudioManager {
     public static final String LASER_CANNON = "/extraSounds/Splatshot.wav";
 
     /**
+     * 音频操作统一在主线程串行执行，避免 MediaPlayer/SoundPool 跨线程调用。
+     */
+    private static final Handler audioHandler = new Handler(Looper.getMainLooper());
+
+    /**
      * 应用级 Context，不使用 Activity 引用，避免生命周期泄漏。
      */
     private static Context appContext;
+
+    private static MediaPlayer bgmPlayer;
+
+    /**
+     * 当前背景音乐资源 ID，0 表示没有曲目。
+     */
+    private static int currentBgm;
+
+    /**
+     * 音乐开关，默认开启，只控制背景音乐。
+     */
+    private static boolean musicEnabled = true;
+
+    /**
+     * 页面是否活跃：onResume 后为 true，onPause 后为 false。
+     */
+    private static boolean pageActive = false;
 
     private AudioManager() {
     }
@@ -58,7 +82,10 @@ public class AudioManager {
      * @param enabled true 播放背景音乐，false 保持背景静音
      */
     public static void setMusicEnabled(boolean enabled) {
-        // TODO 步骤 5：保存开关状态，并按当前曲目与页面状态暂停或恢复背景音乐
+        audioHandler.post(() -> {
+            musicEnabled = enabled;
+            applyBgmState();
+        });
     }
 
     /**
@@ -67,14 +94,17 @@ public class AudioManager {
      * @param resourceId 背景音乐资源 ID，例如 {@link #BGM}
      */
     public static void playBGM(int resourceId) {
-        // TODO 步骤 3：切换到指定曲目，相同曲目沿用当前播放位置
+        audioHandler.post(() -> selectBackground(resourceId));
     }
 
     /**
      * 停止背景音乐，并清除待恢复的曲目。
      */
     public static void stopBGM() {
-        // TODO 步骤 3：结束当前背景播放
+        audioHandler.post(() -> {
+            releaseBgmPlayer();
+            currentBgm = 0;
+        });
     }
 
     /**
@@ -87,23 +117,104 @@ public class AudioManager {
     }
 
     /**
-     * 页面暂停：保存背景音乐播放位置并暂停，短音效暂停。
+     * 页面暂停：保存背景音乐播放位置并暂停。
      */
     public static void pause() {
-        // TODO 步骤 5
+        audioHandler.post(() -> {
+            pageActive = false;
+            // MediaPlayer.pause 会保留当前位置，恢复时继续播放
+            pauseBgmIfPlaying();
+            // TODO 步骤 4：SoundPool.autoPause()
+        });
     }
 
     /**
-     * 页面恢复：继续播放背景音乐，短音效恢复。
+     * 页面恢复：继续播放背景音乐。
      */
     public static void resume() {
-        // TODO 步骤 5
+        audioHandler.post(() -> {
+            pageActive = true;
+            applyBgmState();
+            // TODO 步骤 4：SoundPool.autoResume()
+        });
     }
 
     /**
      * 释放播放器与音效池。
      */
     public static void release() {
-        // TODO 步骤 5
+        audioHandler.post(() -> {
+            releaseBgmPlayer();
+            currentBgm = 0;
+            appContext = null;
+            // TODO 步骤 4：释放 SoundPool
+        });
+    }
+
+    /**
+     * 切换背景音乐。
+     *
+     * <p>同一曲目沿用当前播放位置；曲目变化时释放旧播放器，创建新播放器并开启循环，
+     * 最后按音乐开关与页面状态决定是否开始播放。</p>
+     */
+    private static void selectBackground(int resourceId) {
+        if (resourceId == 0) {
+            return;
+        }
+        if (resourceId == currentBgm && bgmPlayer != null) {
+            applyBgmState();
+            return;
+        }
+
+        releaseBgmPlayer();
+        currentBgm = resourceId;
+        if (appContext == null) {
+            return;
+        }
+
+        // create 返回的实例已经完成同步准备，随后设置循环
+        bgmPlayer = MediaPlayer.create(appContext, resourceId);
+        if (bgmPlayer == null) {
+            currentBgm = 0;
+            return;
+        }
+        bgmPlayer.setLooping(true);
+        applyBgmState();
+    }
+
+    /**
+     * 根据音乐开关、页面状态和播放器状态决定开始或暂停背景音乐。
+     */
+    private static void applyBgmState() {
+        if (bgmPlayer == null || currentBgm == 0) {
+            return;
+        }
+        boolean shouldPlay = musicEnabled && pageActive;
+        if (shouldPlay) {
+            if (!bgmPlayer.isPlaying()) {
+                bgmPlayer.start();
+            }
+        } else {
+            pauseBgmIfPlaying();
+        }
+    }
+
+    private static void pauseBgmIfPlaying() {
+        if (bgmPlayer != null && bgmPlayer.isPlaying()) {
+            bgmPlayer.pause();
+        }
+    }
+
+    private static void releaseBgmPlayer() {
+        if (bgmPlayer == null) {
+            return;
+        }
+        try {
+            bgmPlayer.stop();
+        } catch (IllegalStateException ignored) {
+            // 播放器已处于停止状态，直接释放即可
+        }
+        bgmPlayer.release();
+        bgmPlayer = null;
     }
 }
