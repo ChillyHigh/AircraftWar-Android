@@ -9,6 +9,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.IntentCompat;
 
+import edu.hitsz.application.AudioManager;
 import edu.hitsz.application.game.AbstractGame;
 import edu.hitsz.application.game.EasyGame;
 import edu.hitsz.application.game.HardGame;
@@ -29,6 +30,9 @@ public class GameActivity extends AppCompatActivity {
                 getIntent(), EXTRA_DIFFICULTY, DifficultySwitchCtrl.Difficulty.class);
         boolean musicEnabled = getIntent()
                 .getBooleanExtra(EXTRA_MUSIC_ENABLED, true);
+
+        AudioManager.load(getApplicationContext());
+        AudioManager.setMusicEnabled(musicEnabled);
 
         if (difficulty != null) {
             switch (difficulty) {
@@ -62,23 +66,27 @@ public class GameActivity extends AppCompatActivity {
         };
         game.setGameHandler(handler);
         setContentView(game);
+        AudioManager.playBGM(AudioManager.BGM);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        AudioManager.resume();
         game.resumeGame();
     }
 
     @Override
     protected void onPause() {
         game.pauseGame();
+        AudioManager.pause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        AudioManager.release();
         super.onDestroy();
     }
 }
