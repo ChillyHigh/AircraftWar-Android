@@ -1,12 +1,19 @@
 package edu.hitsz.application.game;
 
+import android.content.Context;
+import android.graphics.Bitmap;
 import edu.hitsz.application.ImageManager;
 public class EasyGame extends AbstractGame {
 
     private int enemySpawnCounter;
 
-    public EasyGame() {
-        super(ImageManager.BACKGROUND_IMAGE);
+    public EasyGame(Context context) {
+        super(context);
+    }
+
+    @Override
+    protected Bitmap getModeBackground() {
+        return ImageManager.BACKGROUND_IMAGE;
     }
 
     @Override
