@@ -84,6 +84,7 @@ public abstract class AbstractGame extends SurfaceView
         super(context);
         holder = getHolder();
         holder.addCallback(this);
+        ImageManager.load(getContext().getApplicationContext());
         heroAircraft = HeroAircraft.getHeroAircraft();
 
         enemyAircrafts = new LinkedList<>();
@@ -101,7 +102,6 @@ public abstract class AbstractGame extends SurfaceView
         if (initialized) {
             return;
         }
-        ImageManager.load(getContext().getApplicationContext());
         backgroundImage = getModeBackground();
         initializeDifficulty();
         renderer = new GameRenderer(holder, backgroundImage);
