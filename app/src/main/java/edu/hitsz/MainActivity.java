@@ -5,6 +5,7 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 
 import edu.hitsz.application.game.EasyGame;
+import edu.hitsz.ctrl.DifficultySwitchCtrl;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -13,23 +14,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        game = new EasyGame(this);
-        setContentView(game);
+        setContentView(R.layout.activity_main);
+        new DifficultySwitchCtrl(this);
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (game != null) {
-            game.resumeGame();
-        }
-    }
-
-    @Override
-    protected void onPause() {
-        if (game != null) {
-            game.pauseGame();
-        }
-        super.onPause();
-    }
 }

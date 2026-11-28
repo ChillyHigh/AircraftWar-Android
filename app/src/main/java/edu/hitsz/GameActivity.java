@@ -43,4 +43,22 @@ public class GameActivity extends AppCompatActivity {
         }
         setContentView(game);
     }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        game.resumeGame();
+    }
+
+    @Override
+    protected void onPause() {
+        game.pauseGame();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
 }
