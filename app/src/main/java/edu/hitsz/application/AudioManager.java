@@ -1,16 +1,23 @@
 package edu.hitsz.application;
 
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.SoundPool;
 import android.os.Handler;
 import android.os.Looper;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 import edu.hitsz.R;
 
 /**
  * 音频管理器，负责游戏中所有音效和背景音乐的播放。
  *
- * <p>实验三：背景音乐由 MediaPlayer 循环播放，短音效由 SoundPool 播放（步骤 4）。
+ * <p>实验三：背景音乐由 MediaPlayer 循环播放，短音效由 SoundPool 播放。
  * 所有播放器操作统一投递到主线程 {@link #audioHandler} 串行执行，游戏线程只负责发命令。</p>
  */
 public class AudioManager {
@@ -61,11 +68,23 @@ public class AudioManager {
      */
     private static boolean pageActive = false;
 
+    private static SoundPool soundPool;
+
+    /**
+     * 资源 ID → SoundPool 返回的 soundId。
+     */
+    private static final Map<Integer, Integer> SOUND_IDS = new HashMap<>();
+
+    /**
+     * 已经完成解码、可以直接播放的 soundId。
+     */
+    private static final Set<Integer> LOADED_SOUND_IDS = new HashSet<>();
+
     private AudioManager() {
     }
 
     /**
-     * 初始化音频资源。
+     * 初始化音频资源：保存应用级 Context，创建 SoundPool 并预加载四个短音效。
      *
      * <p>由页面在创建游戏对象之前调用，与 {@code ImageManager.load(context)} 的命名保持一致。</p>
      *
@@ -73,7 +92,30 @@ public class AudioManager {
      */
     public static void load(Context context) {
         appContext = context.getApplicationContext();
-        // TODO 步骤 4：创建 SoundPool，预加载四个短音效
+        if (soundPool != null) {
+            return;
+        }
+
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        soundPool = new SoundPool.Builder()
+                .setAudioAttributes(attributes)
+                .setMaxStreams(3)
+                .build();
+        soundPool.setOnLoadCompleteListener((pool, sampleId, status) ->
+                // 加载完成回调来自 SoundPool 线程，交回主线程更新状态
+                audioHandler.post(() -> {
+                    if (status == 0) {
+                        LOADED_SOUND_IDS.add(sampleId);
+                    }
+                }));
+
+        loadSound(BULLET_HIT);
+        loadSound(BOMB_EXPLOSION);
+        loadSound(GET_SUPPLY);
+        loadSound(GAME_OVER);
     }
 
     /**
@@ -113,29 +155,43 @@ public class AudioManager {
      * @param resourceId 音效资源 ID，例如 {@link #BULLET_HIT}
      */
     public static void playSound(int resourceId) {
-        // TODO 步骤 4：从已加载的音效映射中取 soundId 并播放
+        audioHandler.post(() -> {
+            if (soundPool == null) {
+                return;
+            }
+            Integer soundId = SOUND_IDS.get(resourceId);
+            if (soundId == null || !LOADED_SOUND_IDS.contains(soundId)) {
+                // 资源还没解码完成，本次不播放
+                return;
+            }
+            soundPool.play(soundId, 1.0f, 1.0f, 1, 0, 1.0f);
+        });
     }
 
     /**
-     * 页面暂停：保存背景音乐播放位置并暂停。
+     * 页面暂停：保存背景音乐播放位置并暂停，短音效暂停。
      */
     public static void pause() {
         audioHandler.post(() -> {
             pageActive = false;
             // MediaPlayer.pause 会保留当前位置，恢复时继续播放
             pauseBgmIfPlaying();
-            // TODO 步骤 4：SoundPool.autoPause()
+            if (soundPool != null) {
+                soundPool.autoPause();
+            }
         });
     }
 
     /**
-     * 页面恢复：继续播放背景音乐。
+     * 页面恢复：继续播放背景音乐，短音效恢复。
      */
     public static void resume() {
         audioHandler.post(() -> {
             pageActive = true;
             applyBgmState();
-            // TODO 步骤 4：SoundPool.autoResume()
+            if (soundPool != null) {
+                soundPool.autoResume();
+            }
         });
     }
 
@@ -146,9 +202,22 @@ public class AudioManager {
         audioHandler.post(() -> {
             releaseBgmPlayer();
             currentBgm = 0;
+            if (soundPool != null) {
+                soundPool.release();
+                soundPool = null;
+            }
+            SOUND_IDS.clear();
+            LOADED_SOUND_IDS.clear();
             appContext = null;
-            // TODO 步骤 4：释放 SoundPool
         });
+    }
+
+    private static void loadSound(int resourceId) {
+        if (soundPool == null || appContext == null) {
+            return;
+        }
+        int soundId = soundPool.load(appContext, resourceId, 1);
+        SOUND_IDS.put(resourceId, soundId);
     }
 
     /**
