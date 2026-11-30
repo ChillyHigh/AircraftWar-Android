@@ -1,85 +1,51 @@
 package edu.hitsz.DAO;
 
-import java.io.*;
+import android.content.Context;
+
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Scanner;
 
+/**
+ * 排行榜数据访问实现（SQLite）。
+ *
+ * <p>实验四：原文本文件读写实现替换为 SQLite。当前步骤只确定接口与构造方法；
+ * 表结构在步骤 3 建立，查询与资源管理在步骤 4 实现，写入与删除在步骤 5 实现。</p>
+ */
 public class UserDataDaoImpl implements UserDataDao {
-    private List<UserData> userdata = new ArrayList<>();
-    private final String filePath;
 
-    public UserDataDaoImpl(String difficulty) {
-        this.filePath = "./UserDataRank_" + difficulty.toLowerCase() + ".txt";
-        this.userdata = getAllUserData();
+    /**
+     * 应用级 Context，后续用于创建数据库帮助类。
+     */
+    private final Context appContext;
+
+    /**
+     * 当前榜单对应的难度：easy、normal、hard。
+     */
+    private final String difficulty;
+
+    public UserDataDaoImpl(Context context, String difficulty) {
+        this.appContext = context.getApplicationContext();
+        this.difficulty = difficulty;
     }
 
     @Override
     public List<UserData> getAllUserData() {
-        List<UserData> userDataList = new ArrayList<>();
-        File file = new File(filePath);
-        if (!file.exists()) {
-            userdata = userDataList;
-            return userDataList;
-        }
-
-        try (Scanner sc = new Scanner(file)) {
-            while (sc.hasNextLine()) {
-                String line = sc.nextLine().trim();
-                if (line.isEmpty()) {
-                    continue;
-                }
-                String[] parts = line.split(",", 4);
-                if (parts.length == 4) {
-                    userDataList.add(new UserData(
-                            Integer.parseInt(parts[0].trim()),
-                            parts[1].trim(),
-                            Integer.parseInt(parts[2].trim()),
-                            parts[3].trim()
-                    ));
-                }
-            }
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
-        }
-
-        userdata = userDataList;
-        return userDataList;
-    }
-
-    @Override
-    public void saveUserData() {
-        userdata.sort(Comparator.comparingInt(UserData::getScore).reversed().thenComparingInt(UserData::getId));
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(filePath))) {
-            for (UserData userData : userdata) {
-                out.write(userData.getId() + ","
-                        + userData.getUsername() + ","
-                        + userData.getScore() + ","
-                        + userData.getTime() + "\n");
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        // TODO 步骤 4：查询当前难度记录，按 score DESC, _id ASC 排序
+        return new ArrayList<>();
     }
 
     @Override
     public void addUserData(UserData userData) {
-        userdata.add(userData);
-        saveUserData();
+        // TODO 步骤 5：插入一条成绩
     }
 
     @Override
     public void deleteUserData(int id) {
-        userdata.removeIf(userData -> userData.getId() == id);
-        saveUserData();
+        // TODO 步骤 5：按 difficulty + _id 删除
     }
 
-    public int nextId() {
-        int maxId = 0;
-        for (UserData userData : userdata) {
-            maxId = Math.max(maxId, userData.getId());
-        }
-        return maxId + 1;
+    @Override
+    public void close() {
+        // TODO 步骤 4：关闭 RankDbHelper
     }
 }
