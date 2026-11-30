@@ -23,6 +23,9 @@
         <activity
             android:name=".GameActivity"
             android:exported="false" />
+        <activity
+            android:name=".RankActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
