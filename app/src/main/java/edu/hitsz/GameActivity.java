@@ -4,7 +4,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.widget.Toast;
+import android.content.Intent;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.IntentCompat;
@@ -58,9 +58,11 @@ public class GameActivity extends AppCompatActivity {
                     int score = result.getInt("score");
                     String difficulty = result.getString("difficulty");
                     game.pauseGame();
-                    Toast.makeText(GameActivity.this,
-                            difficulty + "，得分：" + score,
-                            Toast.LENGTH_LONG).show();
+                    Intent intent = new Intent(GameActivity.this, RankActivity.class);
+                    intent.putExtra(RankActivity.EXTRA_SCORE, score);
+                    intent.putExtra(RankActivity.EXTRA_DIFFICULTY, difficulty);
+                    startActivity(intent);
+                    finish();
                 }
             }
         };
