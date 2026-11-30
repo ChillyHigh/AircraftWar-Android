@@ -1,102 +1,108 @@
 package edu.hitsz.ctrl;
 
-import edu.hitsz.DAO.UserDataDaoImpl;
-//import javafx.application.Platform;
-//import javafx.collections.FXCollections;
-//import javafx.collections.ObservableList;
-//import javafx.fxml.FXML;
-//import javafx.scene.control.*;
-//import javafx.scene.control.cell.PropertyValueFactory;
+import android.app.Activity;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+import edu.hitsz.DAO.UserData;
+import edu.hitsz.DAO.UserDataDao;
+import edu.hitsz.R;
+import edu.hitsz.adapter.RankAdapter;
 
 public class rankPageCtrl {
-    private UserDataDaoImpl userDataDao;
-    private int currentScore;
-    private String currentTime;
-    private String difficulty = "easy";
+    private final Activity activity;
+    private final UserDataDao dao;
+    private final int currentScore;
+    private final List<UserData> data = new ArrayList<>();
+    private final RankAdapter adapter;
+    private AlertDialog currentDialog;
 
-//    @FXML
-//    private Label scoreLabel;
-//
-//    @FXML
-//    private Label difficultyLabel;
-//
-//    @FXML
-//    private TableView<UserData> rankTable;
-//
-//    @FXML
-//    private TableColumn<UserData, String> nameCol;
-//
-//    @FXML
-//    private TableColumn<UserData, Integer> scoreCol;
-//
-//    @FXML
-//    private TableColumn<UserData, String> timeCol;
-//
-//    private final ObservableList<UserData> data = FXCollections.observableArrayList();
-//
-//    @FXML
-//    public void initialize() {
-//        LocalDate today = LocalDate.now();
-//        LocalTime now = LocalTime.now();
-//        currentTime = today + " " + now;
-//        rankTable.setItems(data);
-//        nameCol.setCellValueFactory(new PropertyValueFactory<>("username"));
-//        scoreCol.setCellValueFactory(new PropertyValueFactory<>("score"));
-//        timeCol.setCellValueFactory(new PropertyValueFactory<>("time"));
-//        rankTable.setRowFactory(tableView -> {
-//            TableRow<UserData> row = new TableRow<>();
-//            row.setOnMouseClicked(event -> {
-//                if (event.getClickCount() == 1 && !row.isEmpty()) {
-//                    confirmDelete(row.getItem());
-//                }
-//            });
-//            return row;
-//        });
-//    }
-//
-//    public void setCurrentScore(int score, String difficulty) {
-//        this.currentScore = score;
-//        this.difficulty = difficulty.toLowerCase();
-//        this.userDataDao = new UserDataDaoImpl(this.difficulty);
-//        scoreLabel.setText("本局得分: " + score);
-//        difficultyLabel.setText("当前榜单: " + difficulty.toUpperCase());
-//        refreshRankList();
-//        Platform.runLater(this::showNameDialog);
-//    }
-//
-//    private void showNameDialog() {
-//        TextInputDialog dialog = new TextInputDialog();
-//        dialog.setTitle("记录成绩");
-//        dialog.setHeaderText("游戏结束");
-//        dialog.setContentText("请输入玩家姓名：");
-//
-//        Optional<String> result = dialog.showAndWait();
-//        result.ifPresent(name -> {
-//            String username = name.trim();
-//            if (!username.isEmpty()) {
-//                userDataDao.addUserData(new UserData(userDataDao.nextId(), username, currentScore, currentTime));
-//                refreshRankList();
-//            }
-//        });
-//    }
-//
-//    private void confirmDelete(UserData userData) {
-//        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-//        alert.setTitle("删除记录");
-//        alert.setHeaderText("删除排行榜记录");
-//        alert.setContentText("确认删除 " + userData.getUsername() + " 的成绩吗？");
-//
-//        Optional<ButtonType> result = alert.showAndWait();
-//        if (result.isPresent() && result.get() == ButtonType.OK) {
-//            userDataDao.deleteUserData(userData.getId());
-//            refreshRankList();
-//        }
-//    }
-//
-//    private void refreshRankList() {
-//        data.clear();
-//        data.addAll(userDataDao.getAllUserData());
-//    }
+    public rankPageCtrl(Activity activity, UserDataDao dao,
+                        int score, String difficulty) {
+        this.activity = activity;
+        this.dao = dao;
+        currentScore = score;
+        int difficultyText;
+        switch (difficulty) {
+            case "easy":
+                difficultyText = R.string.difficulty_easy;
+                break;
+            case "normal":
+                difficultyText = R.string.difficulty_normal;
+                break;
+            case "hard":
+                difficultyText = R.string.difficulty_hard;
+                break;
+            default:
+                throw new IllegalArgumentException(difficulty);
+        }
+        TextView summary = activity.findViewById(R.id.rank_summary);
+        summary.setText(activity.getString(R.string.rank_summary,
+                activity.getString(difficultyText), score));
+        ListView list = activity.findViewById(R.id.rank_list);
+        adapter = new RankAdapter(activity, data, this::confirmDelete);
+        list.setAdapter(adapter);
+        refreshRankList();
+    }
 
+    private void refreshRankList() {
+        data.clear();
+        data.addAll(dao.getAllUserData());
+        adapter.notifyDataSetChanged();
+    }
+
+    public void showNameDialog() {
+        EditText input = new EditText(activity);
+        input.setHint(R.string.rank_name_hint);
+        input.setSingleLine(true);
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(R.string.rank_save)
+                .setView(input)
+                .setPositiveButton(R.string.rank_save, null)
+                .setNegativeButton(R.string.rank_cancel, null)
+                .create();
+        currentDialog = dialog;
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String name = input.getText().toString().trim();
+            if (name.isEmpty()) {
+                input.setError(activity.getString(R.string.rank_name_required));
+                return;
+            }
+            int id = dao.getAllUserData().stream()
+                    .mapToInt(UserData::getId).max().orElse(0) + 1;
+            String time = LocalDateTime.now().format(
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            dao.addUserData(new UserData(id, name, currentScore, time));
+            refreshRankList();
+            dialog.dismiss();
+        });
+    }
+
+    private void confirmDelete(UserData item) {
+        currentDialog = new AlertDialog.Builder(activity)
+                .setTitle(R.string.rank_delete)
+                .setMessage(activity.getString(R.string.rank_delete_message,
+                        item.getUsername(), item.getScore()))
+                .setPositiveButton(R.string.rank_delete, (dialog, which) -> {
+                    dao.deleteUserData(item.getId());
+                    refreshRankList();
+                })
+                .setNegativeButton(R.string.rank_cancel, null)
+                .show();
+    }
+
+    public void dismissDialog() {
+        if (currentDialog != null) {
+            currentDialog.dismiss();
+        }
+    }
 }

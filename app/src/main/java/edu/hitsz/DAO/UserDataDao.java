@@ -10,4 +10,6 @@ public interface UserDataDao {
     void addUserData(UserData userData);
 
     void deleteUserData(int id);
+
+    void close();
 }
