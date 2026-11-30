@@ -1,0 +1,74 @@
+package edu.hitsz.adapter;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.TextView;
+
+import edu.hitsz.DAO.UserData;
+import edu.hitsz.R;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+public class RankAdapter extends BaseAdapter {
+    private final LayoutInflater inflater;
+    private final List<UserData> data;
+    private final Consumer<UserData> onDelete;
+
+    public RankAdapter(Context context, List<UserData> data,
+                       Consumer<UserData> onDelete) {
+        inflater = LayoutInflater.from(context);
+        this.data = data;
+        this.onDelete = onDelete;
+    }
+
+    @Override
+    public int getCount() {
+        return data.size();
+    }
+
+    @Override
+    public UserData getItem(int position) {
+        return data.get(position);
+    }
+
+    @Override
+    public long getItemId(int position) {
+        return getItem(position).getId();
+    }
+
+    @Override
+    public View getView(int position, View convertView, ViewGroup parent) {
+        ViewHolder holder;
+        if (convertView == null) {
+            convertView = inflater.inflate(R.layout.item_rank, parent, false);
+            holder = new ViewHolder();
+            holder.position = convertView.findViewById(R.id.rank_position);
+            holder.detail = convertView.findViewById(R.id.rank_detail);
+            holder.delete = convertView.findViewById(R.id.rank_delete);
+            convertView.setTag(holder);
+        } else {
+            holder = (ViewHolder) convertView.getTag();
+        }
+
+        UserData item = getItem(position);
+        holder.position.setText(String.valueOf(position + 1));
+        holder.detail.setText(item.getUsername() + "  " + item.getScore()
+                + "\n" + item.getTime());
+        convertView.setBackgroundColor(position == 0
+                ? Color.rgb(255, 243, 205) : Color.TRANSPARENT);
+        holder.delete.setOnClickListener(view -> onDelete.accept(item));
+        return convertView;
+    }
+
+    private static class ViewHolder {
+        TextView position;
+        TextView detail;
+        Button delete;
+    }
+}
