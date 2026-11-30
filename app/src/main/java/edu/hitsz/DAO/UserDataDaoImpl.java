@@ -1,85 +1,69 @@
 package edu.hitsz.DAO;
 
-import java.io.*;
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Scanner;
 
+/**
+ * 排行榜数据访问实现（SQLite）。
+ *
+ * <p>每个实例对应一个难度；查询走数据库排序（分数降序、ID 升序），
+ * 新增与删除各自完成持久化，资源由 {@link #close()} 释放。</p>
+ */
 public class UserDataDaoImpl implements UserDataDao {
-    private List<UserData> userdata = new ArrayList<>();
-    private final String filePath;
 
-    public UserDataDaoImpl(String difficulty) {
-        this.filePath = "./UserDataRank_" + difficulty.toLowerCase() + ".txt";
-        this.userdata = getAllUserData();
+    private final RankDbHelper helper;
+
+    /**
+     * 当前榜单对应的难度：easy、normal、hard。
+     */
+    private final String difficulty;
+
+    public UserDataDaoImpl(Context context, String difficulty) {
+        this.helper = new RankDbHelper(context);
+        this.difficulty = difficulty;
     }
 
     @Override
     public List<UserData> getAllUserData() {
-        List<UserData> userDataList = new ArrayList<>();
-        File file = new File(filePath);
-        if (!file.exists()) {
-            userdata = userDataList;
-            return userDataList;
-        }
-
-        try (Scanner sc = new Scanner(file)) {
-            while (sc.hasNextLine()) {
-                String line = sc.nextLine().trim();
-                if (line.isEmpty()) {
-                    continue;
-                }
-                String[] parts = line.split(",", 4);
-                if (parts.length == 4) {
-                    userDataList.add(new UserData(
-                            Integer.parseInt(parts[0].trim()),
-                            parts[1].trim(),
-                            Integer.parseInt(parts[2].trim()),
-                            parts[3].trim()
-                    ));
-                }
+        SQLiteDatabase db = helper.getReadableDatabase();
+        List<UserData> result = new ArrayList<>();
+        try (Cursor cursor = db.query("rank",
+                new String[]{"_id", "username", "score", "time"},
+                "difficulty = ?", new String[]{difficulty},
+                null, null, "score DESC, _id ASC")) {
+            while (cursor.moveToNext()) {
+                result.add(new UserData(cursor.getInt(0), cursor.getString(1),
+                        cursor.getInt(2), cursor.getString(3)));
             }
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
         }
-
-        userdata = userDataList;
-        return userDataList;
-    }
-
-    @Override
-    public void saveUserData() {
-        userdata.sort(Comparator.comparingInt(UserData::getScore).reversed().thenComparingInt(UserData::getId));
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(filePath))) {
-            for (UserData userData : userdata) {
-                out.write(userData.getId() + ","
-                        + userData.getUsername() + ","
-                        + userData.getScore() + ","
-                        + userData.getTime() + "\n");
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        return result;
     }
 
     @Override
     public void addUserData(UserData userData) {
-        userdata.add(userData);
-        saveUserData();
+        ContentValues values = new ContentValues();
+        values.put("difficulty", difficulty);
+        values.put("_id", userData.getId());
+        values.put("username", userData.getUsername());
+        values.put("score", userData.getScore());
+        values.put("time", userData.getTime());
+        helper.getWritableDatabase().insertOrThrow("rank", null, values);
     }
 
     @Override
     public void deleteUserData(int id) {
-        userdata.removeIf(userData -> userData.getId() == id);
-        saveUserData();
+        helper.getWritableDatabase().delete("rank",
+                "difficulty = ? AND _id = ?",
+                new String[]{difficulty, String.valueOf(id)});
     }
 
-    public int nextId() {
-        int maxId = 0;
-        for (UserData userData : userdata) {
-            maxId = Math.max(maxId, userData.getId());
-        }
-        return maxId + 1;
+    @Override
+    public void close() {
+        helper.close();
     }
 }
