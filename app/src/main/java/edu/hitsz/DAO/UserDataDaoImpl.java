@@ -1,5 +1,6 @@
 package edu.hitsz.DAO;
 
+import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -11,7 +12,7 @@ import java.util.List;
  * 排行榜数据访问实现（SQLite）。
  *
  * <p>每个实例对应一个难度；查询走数据库排序（分数降序、ID 升序），
- * 资源由 {@link #close()} 释放。写入与删除在后续步骤实现。</p>
+ * 新增与删除各自完成持久化，资源由 {@link #close()} 释放。</p>
  */
 public class UserDataDaoImpl implements UserDataDao {
 
@@ -45,12 +46,20 @@ public class UserDataDaoImpl implements UserDataDao {
 
     @Override
     public void addUserData(UserData userData) {
-        // TODO 步骤 5：插入一条成绩
+        ContentValues values = new ContentValues();
+        values.put("difficulty", difficulty);
+        values.put("_id", userData.getId());
+        values.put("username", userData.getUsername());
+        values.put("score", userData.getScore());
+        values.put("time", userData.getTime());
+        helper.getWritableDatabase().insertOrThrow("rank", null, values);
     }
 
     @Override
     public void deleteUserData(int id) {
-        // TODO 步骤 5：按 difficulty + _id 删除
+        helper.getWritableDatabase().delete("rank",
+                "difficulty = ? AND _id = ?",
+                new String[]{difficulty, String.valueOf(id)});
     }
 
     @Override
