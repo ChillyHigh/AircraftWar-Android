@@ -50,6 +50,8 @@ public class RankAdapter extends BaseAdapter {
             holder = new ViewHolder();
             holder.position = convertView.findViewById(R.id.rank_position);
             holder.detail = convertView.findViewById(R.id.rank_detail);
+            holder.score = convertView.findViewById(R.id.rank_score);
+            holder.time = convertView.findViewById(R.id.rank_time);
             holder.delete = convertView.findViewById(R.id.rank_delete);
             convertView.setTag(holder);
         } else {
@@ -58,8 +60,9 @@ public class RankAdapter extends BaseAdapter {
 
         UserData item = getItem(position);
         holder.position.setText(String.valueOf(position + 1));
-        holder.detail.setText(item.getUsername() + "  " + item.getScore()
-                + "\n" + item.getTime());
+        holder.detail.setText(item.getUsername());
+        holder.score.setText(String.valueOf(item.getScore()));
+        holder.time.setText(item.getTime());
         convertView.setBackgroundColor(position == 0
                 ? Color.rgb(255, 243, 205) : Color.TRANSPARENT);
         holder.delete.setOnClickListener(view -> onDelete.accept(item));
@@ -69,6 +72,8 @@ public class RankAdapter extends BaseAdapter {
     private static class ViewHolder {
         TextView position;
         TextView detail;
+        TextView score;
+        TextView time;
         Button delete;
     }
 }

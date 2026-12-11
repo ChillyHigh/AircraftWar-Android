@@ -4,22 +4,49 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:padding="8dp">
+    android:padding="12dp">
 
     <TextView
         android:id="@+id/rank_position"
         android:layout_width="40dp"
         android:layout_height="wrap_content" />
 
-    <TextView
-        android:id="@+id/rank_detail"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/rank_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:textColor="#182C3A" />
+
+        <TextView
+            android:id="@+id/rank_score"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="16sp"
+            android:textColor="#87602D" />
+
+        <TextView
+            android:id="@+id/rank_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="12sp"
+            android:textColor="#666E7B" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/rank_delete"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/rank_delete" />
+        android:text="@string/rank_delete"
+        android:backgroundTint="#EEE9E5"
+        android:textColor="#8B4141" />
 </LinearLayout>
