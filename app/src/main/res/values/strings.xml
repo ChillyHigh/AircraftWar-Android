@@ -1,4 +1,5 @@
 <resources>
+    <string name="game_title">飞机大战</string>
     <string name="app_name">AircraftWar</string>
     <string name="difficulty_easy">简单模式</string>
     <string name="difficulty_normal">普通模式</string>
