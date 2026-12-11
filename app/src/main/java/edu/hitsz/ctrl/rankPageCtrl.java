@@ -33,20 +33,21 @@ public class rankPageCtrl {
         int difficultyText;
         switch (difficulty) {
             case "easy":
-                difficultyText = R.string.difficulty_easy;
+                difficultyText = R.string.rank_difficulty_easy;
                 break;
             case "normal":
-                difficultyText = R.string.difficulty_normal;
+                difficultyText = R.string.rank_difficulty_normal;
                 break;
             case "hard":
-                difficultyText = R.string.difficulty_hard;
+                difficultyText = R.string.rank_difficulty_hard;
                 break;
             default:
                 throw new IllegalArgumentException(difficulty);
         }
         TextView summary = activity.findViewById(R.id.rank_summary);
-        summary.setText(activity.getString(R.string.rank_summary,
-                activity.getString(difficultyText), score));
+        summary.setText(activity.getString(R.string.rank_summary, score));
+        TextView subtitle = activity.findViewById(R.id.rank_difficulty);
+        subtitle.setText(difficultyText);
         ListView list = activity.findViewById(R.id.rank_list);
         adapter = new RankAdapter(activity, data, this::confirmDelete);
         list.setAdapter(adapter);

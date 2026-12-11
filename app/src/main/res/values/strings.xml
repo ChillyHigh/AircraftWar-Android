@@ -1,4 +1,5 @@
 <resources>
+    <string name="game_title">飞机大战</string>
     <string name="app_name">AircraftWar</string>
     <string name="difficulty_easy">简单模式</string>
     <string name="difficulty_normal">普通模式</string>
@@ -9,7 +10,11 @@
     <string name="rank_save">保存成绩</string>
     <string name="rank_cancel">取消</string>
     <string name="rank_name_hint">玩家姓名</string>
-    <string name="rank_summary">%1$s排行榜\n本局得分：%2$d</string>
+    <string name="rank_title">排行榜</string>
+    <string name="rank_difficulty_easy">简单难度</string>
+    <string name="rank_difficulty_normal">普通难度</string>
+    <string name="rank_difficulty_hard">困难难度</string>
+    <string name="rank_summary">本局得分：%1$d</string>
     <string name="rank_name_required">请输入玩家姓名</string>
     <string name="rank_delete_message">删除 %1$s 的 %2$d 分成绩</string>
 </resources>
