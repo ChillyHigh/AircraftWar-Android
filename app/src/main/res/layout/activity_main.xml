@@ -40,8 +40,28 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/difficulty_group"
+        app:layout_constraintBottom_toTopOf="@id/mode_group"
         app:layout_constraintVertical_chainStyle="packed" />
+
+    <RadioGroup
+        android:id="@+id/mode_group"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:checkedButton="@id/mode_single"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/game_title"
+        app:layout_constraintBottom_toTopOf="@id/difficulty_group">
+        <RadioButton android:id="@+id/mode_single"
+            android:layout_width="100dp" android:layout_height="48dp"
+            android:button="@null" android:gravity="center"
+            android:background="@drawable/difficulty_background"
+            android:textColor="#182C3A" android:text="@string/mode_single" />
+        <RadioButton android:id="@+id/mode_battle"
+            android:layout_width="100dp" android:layout_height="48dp"
+            android:layout_marginStart="12dp" android:button="@null" android:gravity="center"
+            android:background="@drawable/difficulty_background"
+            android:textColor="#182C3A" android:text="@string/mode_battle" />
+    </RadioGroup>
 
     <RadioGroup
         android:id="@+id/difficulty_group"
@@ -53,7 +73,7 @@
         app:layout_constraintBottom_toTopOf="@id/music_enabled"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/game_title">
+        app:layout_constraintTop_toBottomOf="@id/mode_group">
 
         <RadioButton
             android:id="@+id/difficulty_easy"

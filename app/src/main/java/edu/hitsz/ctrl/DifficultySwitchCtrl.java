@@ -14,6 +14,7 @@ import edu.hitsz.R;
 public class DifficultySwitchCtrl {
 
     public DifficultySwitchCtrl(Activity activity) {
+        RadioGroup modes = activity.findViewById(R.id.mode_group);
         RadioGroup difficulties = activity.findViewById(R.id.difficulty_group);
         CheckBox music = activity.findViewById(R.id.music_enabled);
         Button start = activity.findViewById(R.id.start_game);
@@ -28,6 +29,8 @@ public class DifficultySwitchCtrl {
             }
 
             Intent intent = new Intent(activity, GameActivity.class);
+            intent.putExtra(GameActivity.EXTRA_MODE,
+                    modes.getCheckedRadioButtonId() == R.id.mode_battle ? "battle" : "single");
             intent.putExtra(GameActivity.EXTRA_DIFFICULTY, difficulty);
             intent.putExtra(GameActivity.EXTRA_MUSIC_ENABLED, music.isChecked());
             activity.startActivity(intent);
