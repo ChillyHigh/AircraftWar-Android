@@ -15,7 +15,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import edu.hitsz.DAO.UserData;
 import edu.hitsz.DAO.UserDataDao;
@@ -50,15 +49,6 @@ public class rankPageCtrl {
     private String time;
     private boolean uploading;
     private boolean uploaded;
-
-    /**
-     * 兼容旧调用（正式参数接入前）；默认 mode = single，submissionId 自动生成。
-     */
-    public rankPageCtrl(Activity activity, UserDataDao dao,
-                        int score, String difficulty) {
-        this(activity, dao, new RankApi(), score, difficulty,
-                "single", UUID.randomUUID().toString());
-    }
 
     public rankPageCtrl(Activity activity, UserDataDao dao, RankApi rankApi,
                         int score, String difficulty, String mode, String submissionId) {
@@ -115,7 +105,7 @@ public class rankPageCtrl {
     // 本地榜 / 云榜切换
     // ------------------------------------------------------------------
 
-    private boolean isCloudSelected() {
+    public boolean isCloudSelected() {
         return sourceGroup.getCheckedRadioButtonId() == R.id.rank_cloud;
     }
 

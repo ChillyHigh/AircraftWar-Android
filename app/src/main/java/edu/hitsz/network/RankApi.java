@@ -194,9 +194,11 @@ public class RankApi {
             cancelled = true;
             if (uploadCall != null) {
                 uploadCall.cancel();
+                uploadCall = null;
             }
             if (queryCall != null) {
                 queryCall.cancel();
+                queryCall = null;
             }
         }
     }
