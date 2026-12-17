@@ -36,6 +36,8 @@ import java.util.List;
 public abstract class AbstractGame extends SurfaceView
         implements SurfaceHolder.Callback, Runnable {
     public static final int MSG_GAME_OVER = 1;
+    public static final int MSG_SCORE_CHANGED = 2;
+    private int reportedScore;
     private Handler gameHandler;
 
     public void setGameHandler(Handler handler) {
@@ -218,6 +220,14 @@ public abstract class AbstractGame extends SurfaceView
                     while (accumulated >= stepNanos && !gameOverFlag) {
                         accumulated -= stepNanos;
                         tick();
+                        // 在逻辑更新后通知页面，计分规则仍由原有Action处理。
+                        if (score != reportedScore) {
+                            reportedScore = score;
+                            Message message = Message.obtain();
+                            message.what = MSG_SCORE_CHANGED;
+                            message.arg1 = score;
+                            gameHandler.sendMessage(message);
+                        }
                     }
                     renderer.render(heroAircraft, heroBullets, enemyBullets,
                             enemyAircrafts, props, score, backGroundTop);
