@@ -31,4 +31,5 @@
     <string name="battle_draw">平局</string>
     <string name="battle_interrupted">对战中断</string>
     <string name="battle_view_rank">查看排行榜</string>
+    <string name="battle_network_permission_denied">联机需要本地网络权限，请允许后重新进入对战</string>
 </resources>

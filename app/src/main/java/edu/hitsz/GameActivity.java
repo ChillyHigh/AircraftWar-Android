@@ -1,12 +1,17 @@
 package edu.hitsz;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.IntentCompat;
@@ -31,6 +36,14 @@ public class GameActivity extends AppCompatActivity implements BattleClient.List
     private int playerId, ownScore;
     private TextView status, scores;
     private AlertDialog resultDialog;
+    private final ActivityResultLauncher<String> localNetworkPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    battleClient.connect(difficulty.name().toLowerCase(Locale.ROOT));
+                } else {
+                    onInterrupted(getString(R.string.battle_network_permission_denied));
+                }
+            });
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,7 +77,14 @@ public class GameActivity extends AppCompatActivity implements BattleClient.List
             status = findViewById(R.id.battle_status);
             scores = findViewById(R.id.battle_scores);
             battleClient = new BattleClient(this);
-            battleClient.connect(difficulty.name().toLowerCase(Locale.ROOT));
+            // Android 17起，访问电脑上的局域网服务需要用户授权。
+            if (Build.VERSION.SDK_INT >= 37
+                    && checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                    != PackageManager.PERMISSION_GRANTED) {
+                localNetworkPermission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK);
+            } else {
+                battleClient.connect(difficulty.name().toLowerCase(Locale.ROOT));
+            }
         } else {
             started = true;
             createGame();

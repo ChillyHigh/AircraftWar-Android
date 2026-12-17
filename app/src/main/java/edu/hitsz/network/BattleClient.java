@@ -2,6 +2,7 @@ package edu.hitsz.network;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import org.json.JSONException;
 import org.json.JSONObject;
 import okhttp3.Request;
@@ -78,7 +79,8 @@ public final class BattleClient {
                         }
                     }
                     @Override public void onFailure(WebSocket webSocket, Throwable error, Response response) {
-                        interrupt("对战连接失败");
+                        Log.e("BattleClient", "连接失败：" + NetworkConfig.BATTLE_URL, error);
+                        interrupt("对战连接失败：" + error.getMessage());
                     }
                     @Override public void onClosing(WebSocket webSocket, int code, String reason) {
                         webSocket.close(code, reason);
@@ -111,6 +113,7 @@ public final class BattleClient {
     public void close() {
         closed = true;
         handler.removeCallbacksAndMessages(null);
-        socket.close(1000, "退出对战");
+        // 权限申请期间尚未创建连接。
+        if (socket != null) socket.close(1000, "退出对战");
     }
 }
