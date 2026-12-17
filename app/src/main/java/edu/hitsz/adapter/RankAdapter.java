@@ -20,11 +20,25 @@ public class RankAdapter extends BaseAdapter {
     private final List<UserData> data;
     private final Consumer<UserData> onDelete;
 
+    /**
+     * 显示模式：true 为云榜（隐藏删除按钮），false 为本地榜（显示删除按钮）。
+     */
+    private boolean cloudMode = false;
+
     public RankAdapter(Context context, List<UserData> data,
                        Consumer<UserData> onDelete) {
         inflater = LayoutInflater.from(context);
         this.data = data;
         this.onDelete = onDelete;
+    }
+
+    /**
+     * 切换显示模式；行绑定时会按当前模式重新设置删除按钮的可见性。
+     *
+     * @param cloudMode true 云榜（只读，无删除），false 本地榜
+     */
+    public void setCloudMode(boolean cloudMode) {
+        this.cloudMode = cloudMode;
     }
 
     @Override
@@ -65,7 +79,13 @@ public class RankAdapter extends BaseAdapter {
         holder.time.setText(item.getTime());
         convertView.setBackgroundColor(position == 0
                 ? Color.rgb(255, 243, 205) : Color.TRANSPARENT);
-        holder.delete.setOnClickListener(view -> onDelete.accept(item));
+        // 每次绑定都设置可见性，避免行复用时模式不一致
+        holder.delete.setVisibility(cloudMode ? View.GONE : View.VISIBLE);
+        holder.delete.setOnClickListener(view -> {
+            if (!cloudMode) {
+                onDelete.accept(item);
+            }
+        });
         return convertView;
     }
 
