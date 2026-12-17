@@ -1,0 +1,4 @@
+# SQLite 数据库与运行时附属文件
+data/
+__pycache__/
+*.pyc
