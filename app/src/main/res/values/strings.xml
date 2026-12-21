@@ -17,4 +17,19 @@
     <string name="rank_summary">本局得分：%1$d</string>
     <string name="rank_name_required">请输入玩家姓名</string>
     <string name="rank_delete_message">删除 %1$s 的 %2$d 分成绩</string>
+    <string name="mode_single">单机</string>
+    <string name="mode_battle">联机对战</string>
+    <string name="battle_connecting">正在连接</string>
+    <string name="battle_waiting">等待同难度对手</string>
+    <string name="battle_playing">对战进行中</string>
+    <string name="battle_wait_end">本方已结束，等待对手</string>
+    <string name="battle_rival_dead">对手已结束，继续争取分数</string>
+    <string name="battle_scores">本人：%1$d    对手：%2$d</string>
+    <string name="battle_final_scores">玩家1：%1$d\n玩家2：%2$d</string>
+    <string name="battle_win">获胜</string>
+    <string name="battle_lose">落败</string>
+    <string name="battle_draw">平局</string>
+    <string name="battle_interrupted">对战中断</string>
+    <string name="battle_view_rank">查看排行榜</string>
+    <string name="battle_network_permission_denied">联机需要本地网络权限，请允许后重新进入对战</string>
 </resources>

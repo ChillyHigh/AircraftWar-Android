@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_local">本地</string>
+    <string name="cloud_cloud">云端</string>
+    <string name="cloud_upload">上传本局成绩</string>
+    <string name="cloud_uploading">上传中</string>
+    <string name="cloud_uploaded">已上传</string>
+    <string name="cloud_mode_single">单机模式</string>
+    <string name="cloud_mode_battle">联机对战</string>
+    <string name="cloud_hint">云榜 · %1$s · 前 20 条</string>
+    <string name="cloud_upload_success">上传成功</string>
+    <string name="cloud_upload_failed">上传失败：%1$s</string>
+    <string name="cloud_query_failed">查询失败：%1$s</string>
+</resources>
