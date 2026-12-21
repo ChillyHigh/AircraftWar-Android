@@ -21,7 +21,7 @@ from typing import Literal
 from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, Field, field_validator
 
-from . import rank_store
+import rank_store
 
 logger = logging.getLogger(__name__)
 
